@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.venv/
+.venv311/
+.npm-cache/
+/backend/venv/
+/backend/uploads/
+__pycache__/
+*.py[cod]

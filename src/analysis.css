@@ -1,0 +1,77 @@
+.hero {
+    background: radial-gradient(ellipse at 50% 30%, #123c39, var(--background) 70%);
+}
+
+.mri-upload-section input[type="file"] {
+    margin-top: 0;
+    background: var(--background);
+    border-color: var(--border);
+}
+
+.mri-upload-section input[type="file"]::file-selector-button {
+    margin-right: 12px;
+    padding: 5px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--surface-light);
+    color: var(--foreground);
+    cursor: pointer;
+}
+
+.submit-button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+    transform: none;
+}
+
+.mri-upload-section #uploadStatus {
+    color: var(--muted);
+}
+
+#uploadStatus:empty {
+    margin-top: 0;
+}
+
+#uploadStatus[data-phase="error"] {
+    color: #ffb5a8;
+}
+
+#uploadStatus a {
+    color: var(--primary-light);
+    text-decoration: underline;
+}
+
+.pending-label[data-phase="success"] {
+    color: var(--primary-light);
+    background: rgba(72, 201, 154, 0.12);
+}
+
+.model-result + .model-result {
+    margin-top: 24px;
+}
+
+.model-result h4 {
+    color: var(--primary-light);
+    font-size: 1.125rem;
+}
+
+.model-result p {
+    margin: 4px 0 8px;
+    color: var(--muted);
+}
+
+.model-result strong {
+    color: var(--foreground);
+}
+
+.model-result .result-row {
+    padding: 8px 0;
+}
+
+.model-result dt {
+    color: var(--muted);
+}
+
+.model-result dd {
+    font-variant-numeric: tabular-nums;
+}
