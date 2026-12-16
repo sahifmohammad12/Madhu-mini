@@ -10,6 +10,7 @@ from werkzeug.exceptions import RequestEntityTooLarge
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 MAX_IMAGE_PIXELS = 25_000_000
+LARGE_IMAGE_PIXELS = 4_000_000
 DISPLAY_SIZE = 512
 FORMATS = {".jpg": "JPEG", ".jpeg": "JPEG", ".png": "PNG"}
 MIME_TYPES = {"JPEG": "image/jpeg", "PNG": "image/png"}
@@ -25,7 +26,7 @@ class Scan:
     size: int
 
 
-def prepare_scan(upload, expected_format):
+def prepare_scan(upload, expected_format, *, before_large_decode=None):
     if upload.mimetype not in ("", "application/octet-stream", MIME_TYPES[expected_format]):
         raise ValueError("Image MIME type mismatch")
     data = upload.stream.read(MAX_IMAGE_BYTES + 1)
@@ -34,7 +35,11 @@ def prepare_scan(upload, expected_format):
     with Image.open(BytesIO(data), formats=[expected_format]) as image:
         if image.width * image.height > MAX_IMAGE_PIXELS or getattr(image, "n_frames", 1) != 1:
             raise ValueError("Unsupported image dimensions or frame count")
+        pixels = image.width * image.height
         image.verify()
+
+    if pixels > LARGE_IMAGE_PIXELS and before_large_decode is not None:
+        before_large_decode()
 
     with Image.open(BytesIO(data), formats=[expected_format]) as image:
         ImageOps.exif_transpose(image, in_place=True)

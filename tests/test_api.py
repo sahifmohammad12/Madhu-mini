@@ -234,3 +234,14 @@ def test_memory_efficient_decode_preserves_input_pixels(format, mode, orientatio
         np.testing.assert_array_equal(scan.model_input[0], expected)
     finally:
         scan.display.close()
+
+def test_large_scan_releases_model_memory_only_after_content_validation(models, monkeypatch):
+    monkeypatch.setattr("backend.imaging.LARGE_IMAGE_PIXELS", 1000)
+    released = []
+    monkeypatch.setattr(server, "release_cached_models", lambda: released.append(True))
+    assert post(models, scan_bytes(size=(40, 24))).status_code == 200
+    assert not released
+    assert post(models, scan_bytes(size=(50, 30))[:40]).status_code == 400
+    assert not released
+    assert post(models, scan_bytes(size=(50, 30))).status_code == 200
+    assert released == [True]

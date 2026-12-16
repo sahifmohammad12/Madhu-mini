@@ -70,6 +70,16 @@ def load_models():
         raise ModelsUnavailable from error
 
 
+def release_cached_models():
+    # Keep full-resolution decoding and model memory from overlapping on
+    # the free tier. The analysis slot protects this cache and Keras state.
+    if load_models.cache_info().currsize:
+        import tensorflow as tf
+
+        load_models.cache_clear()
+        tf.keras.backend.clear_session()
+
+
 def data_url(data, mime):
     return f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
 
@@ -194,7 +204,7 @@ def analyze_upload():
     target = int(target_value) if target_value else None
 
     try:
-        scan = prepare_scan(upload, expected_format)
+        scan = prepare_scan(upload, expected_format, before_large_decode=release_cached_models)
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return jsonify(error="Choose a readable, single-frame JPG or PNG image under 25 megapixels."), 400
 

@@ -64,7 +64,7 @@ curl -fsS http://127.0.0.1:10000/api/health
 2. Confirm the service plan says Free and the dashboard estimate is $0, then apply the Blueprint. The Docker image starts Gunicorn and uses Render's `PORT`. No secret is needed for the public, checksum-pinned artifacts.
 3. After the service is live, request `/api/health` on its HTTPS URL. Upload a de-identified fixture and verify the predictions, Grad-CAM and PDF in the browser. Review peak memory and sustained latency in Render Metrics before changing instance size or enabling external traffic.
 
-The Blueprint selects Render Free. This tier provides 0.1 CPU and 512 MB RAM, shares a monthly allowance of 750 free instance hours per workspace, and sleeps after 15 minutes without traffic. The next visit can take around a minute to wake the service, and the first analysis then loads the models.
+The Blueprint selects Render Free. This tier provides 0.1 CPU and 512 MB RAM, shares a monthly allowance of 750 free instance hours per workspace, and sleeps after 15 minutes without traffic. The next visit can take around a minute to wake the service, and the first analysis then loads the models. Scans above four megapixels release any cached models before decoding and reload them for inference to stay within the memory limit.
 
 The image uses TensorFlow CPU on Linux, one Gunicorn worker, four HTTP threads, single-threaded TensorFlow execution, and a 240-second worker timeout. The service uses ephemeral storage and keeps reports in process memory. Test with the production URL before sharing it.
 Keep public demos limited to de-identified research images. A clinical deployment would require an independent validation and privacy review.
