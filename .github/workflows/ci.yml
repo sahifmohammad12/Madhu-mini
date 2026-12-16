@@ -41,7 +41,8 @@ jobs:
       - name: Build and start the production container
         run: |
           context="$(mktemp -d)"
-          git archive HEAD | tar -x -C "$context"
+          GIT_LFS_SKIP_SMUDGE=1 git archive HEAD | tar -x -C "$context"
+          grep -Fxq 'version https://git-lfs.github.com/spec/v1' "$context/backend/models/mobilenetv2.keras"
           docker build -t mindcare-ci "$context"
           docker run -d --name mindcare-ci --memory 4g --cpus 2 -e PORT=10000 -p 127.0.0.1:5001:10000 mindcare-ci
           curl --fail --show-error --silent --retry 20 --retry-delay 2 --retry-all-errors --max-time 5 http://127.0.0.1:5001/api/health

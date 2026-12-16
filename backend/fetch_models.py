@@ -32,6 +32,7 @@ def fetch_model(destination, size, digest):
                         raise ValueError("Model download exceeded its expected size")
                     download.write(chunk)
         verify_model(temporary, size, digest, full=True)
+        temporary.chmod(0o644)
         os.replace(temporary, destination)
     finally:
         if temporary is not None:

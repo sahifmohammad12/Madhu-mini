@@ -56,7 +56,7 @@ The repository includes a Docker Blueprint for a single web service. The build u
 
 ```sh
 docker build -t mindcare-ai .
-docker run --rm --cpus 2 --memory 4g -e PORT=10000 -p 127.0.0.1:10000:10000 mindcare-ai
+docker run -d --rm --name mindcare-ai --cpus 2 --memory 4g -e PORT=10000 -p 127.0.0.1:10000:10000 mindcare-ai
 curl -fsS http://127.0.0.1:10000/api/health
 ```
 
