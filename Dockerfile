@@ -23,7 +23,7 @@ RUN apt-get update \
     && pip install --no-cache-dir --only-binary=:all: -r requirements.txt \
     && pip check \
     && groupadd --system mindcare \
-    && useradd --system --gid mindcare --no-create-home mindcare
+    && useradd --system --gid mindcare --create-home mindcare
 COPY server.py gunicorn.conf.py ./
 COPY backend/*.py ./backend/
 COPY --from=models /app/backend/models ./backend/models

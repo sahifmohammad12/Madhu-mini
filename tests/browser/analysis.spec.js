@@ -33,9 +33,12 @@ test('runs all trained models, switches Grad-CAM views and downloads the same an
   await page.keyboard.press('Enter');
   await (await chooser).setFiles(file);
   await expect(page.getByAltText('Preview of selected MRI')).toBeVisible();
+  const analysisResponse = page.waitForResponse((response) =>
+    response.url().endsWith('/api/upload-mri') && response.request().method() === 'POST', { timeout: 210_000 });
   await page.getByRole('button', { name: 'Analyze MRI', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Analyzing…' })).toBeDisabled();
-  await expect(page.getByText('Analysis complete.', { exact: false })).toBeVisible({ timeout: 210_000 });
+  expect((await analysisResponse).status()).toBe(200);
+  await expect(page.getByText('Analysis complete.', { exact: false })).toBeVisible();
 
   for (const name of ['Custom CNN', 'MobileNetV2', 'EfficientNetB0']) {
     await page.getByRole('button', { name, exact: true }).click();

@@ -6,9 +6,10 @@ from datetime import datetime, timezone
 from functools import cache
 from io import BytesIO
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import BoundedSemaphore
 from uuid import uuid4
-from zipfile import BadZipFile
+from zipfile import BadZipFile, ZipFile
 
 import numpy as np
 from flask import Flask, Request, jsonify, request, send_file, send_from_directory
@@ -18,7 +19,7 @@ from werkzeug.utils import secure_filename
 
 from backend.gradcam import GradCAM
 from backend.imaging import FORMATS, MAX_IMAGE_BYTES, OVERLAY_OPACITY, heatmap_images, image_bytes, prepare_scan
-from backend.model_artifacts import verified_paths
+from backend.model_artifacts import ARCHIVE_MEMBERS, verified_paths
 from backend.reports import DISCLAIMER, LIMITATION, ReportCache, build_report
 
 DIST_DIR = Path(__file__).resolve().parent / "dist"
@@ -43,6 +44,16 @@ class ModelsUnavailable(RuntimeError):
     """The runtime or one of the trained weights is unavailable."""
 
 
+def load_keras_model(path, keras):
+    # Keras may buffer an entire HDF5 weight file when reading from ZIP,
+    # based on host RAM rather than the container memory limit.
+    with TemporaryDirectory(prefix="mindcare-weights-") as directory:
+        with ZipFile(path) as archive:
+            for member in ARCHIVE_MEMBERS:
+                archive.extract(member, directory)
+        return keras.models.load_model(directory, compile=False)
+
+
 @cache
 def load_models():
     try:
@@ -52,7 +63,7 @@ def load_models():
         # A deterministic, non-uniform probe exercises the actual saved input scale.
         ramp = np.linspace(0, 255, 224 * 224 * 3, dtype=np.float32).reshape(1, 224, 224, 3)
         return {
-            name: GradCAM(tf.keras.models.load_model(path, compile=False), tf, ramp)
+            name: GradCAM(load_keras_model(path, tf.keras), tf, ramp)
             for name, path in paths.items()
         }
     except (OSError, ImportError, BadZipFile, ValueError, RuntimeError) as error:
