@@ -2,34 +2,157 @@
     background: radial-gradient(ellipse at 50% 30%, #123c39, var(--background) 70%);
 }
 
-.mri-upload-section input[type="file"] {
-    margin-top: 0;
-    background: var(--background);
-    border-color: var(--border);
+.mri-upload-section .assessment-form,
+.results .result-card {
+    max-width: 1050px;
 }
 
-.mri-upload-section input[type="file"]::file-selector-button {
-    margin-right: 12px;
-    padding: 5px 12px;
-    border: 0;
-    border-radius: 6px;
+.upload-zone {
+    display: grid;
+    justify-items: center;
+    gap: 20px;
+    padding: clamp(18px, 5vw, 40px);
+    border: 1px dashed #68a792;
+    border-radius: 18px;
+    background: var(--background);
+    transition: background 160ms ease, border-color 160ms ease;
+}
+
+.upload-zone:hover,
+.upload-zone.is-dragging {
     background: var(--surface-light);
-    color: var(--foreground);
+    border-color: var(--primary-light);
+}
+
+.upload-prompt {
+    text-align: center;
+}
+
+.upload-symbol {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin: 0 auto 10px;
+    border-radius: 12px;
+    background: var(--surface-light);
+    color: var(--primary-light);
+    font-size: 1.6rem;
+}
+
+.upload-actions,
+.analysis-controls,
+.report-bar,
+.model-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+}
+
+.upload-actions {
+    justify-content: center;
+}
+
+.upload-actions button,
+.report-button,
+.model-switch button,
+.text-button {
+    min-height: 44px;
     cursor: pointer;
 }
 
-.submit-button:disabled {
+.upload-actions .secondary-button,
+.report-button {
+    background: transparent;
+}
+
+.upload-actions .secondary-button:hover,
+.report-button:hover:not(:disabled) {
+    background: var(--surface-light);
+}
+
+.text-button {
+    padding: 4px 8px;
+    background: transparent;
+    color: var(--primary-light);
+    border: 0;
+    text-decoration: underline;
+}
+
+.upload-preview {
+    display: grid;
+    width: 100%;
+    max-width: 620px;
+    grid-template-columns: minmax(0, 126px) minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    animation: enter-analysis 180ms ease-out;
+}
+
+.upload-preview img {
+    width: 100%;
+    height: 110px;
+    object-fit: contain;
+    background: #02090b;
+    border-radius: 10px;
+}
+
+.upload-filename {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.analysis-controls {
+    justify-content: space-between;
+    align-items: end;
+    margin-top: 20px;
+}
+
+.xai-target {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+
+.xai-target label,
+.opacity-control label {
+    color: var(--muted);
+    font-size: 0.92rem;
+}
+
+.xai-target select {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 6px 12px;
+    border: 1px solid #599582;
+    border-radius: 8px;
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+}
+
+.mri-upload-section .submit-button {
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+}
+
+.submit-button:disabled,
+.report-button:disabled {
     opacity: 0.65;
-    cursor: wait;
+    cursor: default;
     transform: none;
 }
 
-.mri-upload-section #uploadStatus {
+.mri-upload-section #uploadStatus,
+.analysis-note {
     color: var(--muted);
+    font-size: 0.9rem;
 }
 
 #uploadStatus:empty {
-    margin-top: 0;
+    margin: 0;
 }
 
 #uploadStatus[data-phase="error"] {
@@ -41,22 +164,91 @@
     text-decoration: underline;
 }
 
+.mri-upload-section :focus-visible,
+.results :focus-visible {
+    outline: 3px solid var(--primary-light);
+    outline-offset: 3px;
+}
+
 .pending-label[data-phase="success"] {
     color: var(--primary-light);
     background: rgba(72, 201, 154, 0.12);
 }
 
-.model-result + .model-result {
-    margin-top: 24px;
+.report-bar {
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0 18px;
+}
+
+.prediction-summary {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.prediction-summary li {
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+
+.prediction-summary strong {
+    display: block;
+    color: var(--foreground);
+}
+
+.model-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.model-switch button {
+    padding: 8px 14px;
+    border: 1px solid #599582;
+    border-radius: 8px;
+    background: var(--background);
+    color: var(--foreground);
+}
+
+.model-switch button[aria-pressed="true"] {
+    background: var(--primary);
+    color: var(--background);
+    border-color: var(--primary);
+    font-weight: 700;
+}
+
+.model-result {
+    padding: clamp(14px, 3vw, 22px);
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--background);
+    animation: enter-analysis 180ms ease-out;
+}
+
+.model-heading {
+    margin-bottom: 14px;
+    justify-content: space-between;
 }
 
 .model-result h4 {
     color: var(--primary-light);
-    font-size: 1.125rem;
+    font-size: 1.2rem;
 }
 
-.model-result p {
-    margin: 4px 0 8px;
+.model-result h5 {
+    font-size: 1rem;
+}
+
+.model-result p,
+.model-result dt {
     color: var(--muted);
 }
 
@@ -64,14 +256,113 @@
     color: var(--foreground);
 }
 
+.model-details {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(0, 2.2fr);
+    gap: 22px;
+}
+
 .model-result .result-row {
+    gap: 8px;
     padding: 8px 0;
 }
 
-.model-result dt {
-    color: var(--muted);
+.model-result dd,
+.opacity-control output {
+    font-variant-numeric: tabular-nums;
 }
 
-.model-result dd {
-    font-variant-numeric: tabular-nums;
+.scan-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 10px 0;
+}
+
+.scan-grid figure {
+    min-width: 0;
+    margin: 0;
+}
+
+.scan-grid figcaption {
+    margin-top: 4px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.83rem;
+}
+
+.scan-frame {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 9px;
+    background: #02090b;
+}
+
+.scan-frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.scan-frame .scan-layer {
+    position: absolute;
+    inset: 0;
+}
+
+.opacity-control {
+    display: grid;
+    grid-template-columns: auto minmax(75px, 1fr) 45px;
+    gap: 10px;
+    align-items: center;
+}
+
+.opacity-control input {
+    width: 100%;
+    min-height: 44px;
+    accent-color: var(--primary);
+}
+
+@keyframes enter-analysis {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 780px) {
+    .model-details {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 440px) {
+    .mri-upload-section .submit-button,
+    .xai-target {
+        width: 100%;
+    }
+
+    .scan-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .upload-preview {
+        grid-template-columns: minmax(0, 76px) minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .upload-zone,
+    .upload-preview,
+    .model-result,
+    .mri-upload-section button,
+    .results button {
+        transition: none;
+        animation: none;
+    }
+
+    html,
+    .mri-upload-section *,
+    .results * {
+        scroll-behavior: auto;
+    }
 }
