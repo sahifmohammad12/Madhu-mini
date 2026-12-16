@@ -67,6 +67,32 @@ test('runs all trained models, switches Grad-CAM views and downloads the same an
   await page.locator('#results').screenshot({ path: info.outputPath('results-mobile.png') });
 });
 
+test('handles a 25-megapixel PNG after the models have loaded', async ({ page, request }) => {
+  test.skip(process.env.MINDCARE_TEST_LARGE_SCAN !== '1', 'Run this under the free-tier container limits.');
+  await page.goto('/');
+  const fixture = await syntheticScan(page);
+  const largePNG = await page.evaluate(async (source) => {
+    const scan = new Image();
+    scan.src = 'data:image/png;base64,' + source;
+    await scan.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 5000;
+    canvas.getContext('2d').drawImage(scan, 0, 0, 5000, 5000);
+    return canvas.toDataURL('image/png').split(',')[1];
+  }, fixture.buffer.toString('base64'));
+  const response = await request.post('/api/upload-mri', {
+    multipart: {
+      mri: { name: 'large-synthetic.png', mimeType: 'image/png', buffer: Buffer.from(largePNG, 'base64') },
+    },
+    timeout: 180_000,
+  });
+  expect(response.status()).toBe(200);
+  const result = await response.json();
+  expect([result.image.width, result.image.height]).toEqual([5000, 5000]);
+  expect(Object.keys(result.predictions)).toEqual(['Custom CNN', 'MobileNetV2', 'EfficientNetB0']);
+  expect(result.report?.url).toBeTruthy();
+});
+
 test.describe('mobile upload', () => {
   test.use({ viewport: { width: 375, height: 780 }, isMobile: true, deviceScaleFactor: 1, hasTouch: true,
     reducedMotion: 'reduce' });

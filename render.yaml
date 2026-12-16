@@ -1,9 +1,9 @@
 services:
   - type: web
-    name: mindcare-ai
+    name: mindcare-ai-free
     runtime: docker
-    plan: pro
-    branch: main
+    plan: free
+    branch: deploy/render-free
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     autoDeployTrigger: checksPass

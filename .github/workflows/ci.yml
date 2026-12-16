@@ -50,6 +50,7 @@ jobs:
         run: npm run test:e2e
         env:
           MINDCARE_BASE_URL: http://127.0.0.1:5001
+          MINDCARE_TEST_LARGE_SCAN: '1'
       - name: Record container logs and resource use
         if: always()
         run: |
@@ -57,6 +58,9 @@ jobs:
             docker logs mindcare-ci
             docker inspect --format 'Running={{.State.Running}} OOMKilled={{.State.OOMKilled}} ExitCode={{.State.ExitCode}}' mindcare-ci
             docker stats --no-stream mindcare-ci
+            docker exec mindcare-ci cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events
+            oom_kills="$(docker exec mindcare-ci awk '$1 == "oom_kill" { print $2 }' /sys/fs/cgroup/memory.events)"
+            test "$oom_kills" = 0
           fi
       - uses: actions/upload-artifact@v6
         if: always()

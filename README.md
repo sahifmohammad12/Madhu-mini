@@ -48,7 +48,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Run browser tests with an activated Python environment, or set `MINDCARE_PYTHON` to the absolute Python executable. The tests start Flask on port 5001 unless `MINDCARE_BASE_URL` points to an existing build. The test images are generated scans for engineering checks. CI builds the Docker image from Git's tracked inputs, exercises the Git LFS fallback, starts the container with a 2 CPU and 4 GB limit, and runs browser upload, Grad-CAM, PDF download, and automated accessibility checks against Gunicorn.
+Run browser tests with an activated Python environment, or set `MINDCARE_PYTHON` to the absolute Python executable. The tests start Flask on port 5001 unless `MINDCARE_BASE_URL` points to an existing build. The test images are generated scans for engineering checks. CI builds the Docker image from Git's tracked inputs, exercises the Git LFS fallback, starts the container with a 0.1 CPU and 512 MB limit without swap, and runs browser upload, Grad-CAM, PDF download, and automated accessibility checks against Gunicorn.
 
 ## Render deployment
 
@@ -56,16 +56,17 @@ The repository includes a Docker Blueprint for a single web service. The build u
 
 ```sh
 docker build -t mindcare-ai .
-docker run -d --rm --name mindcare-ai --cpus 2 --memory 4g -e PORT=10000 -p 127.0.0.1:10000:10000 mindcare-ai
+docker run -d --rm --name mindcare-ai --cpus 0.1 --memory 512m --memory-swap 512m -e PORT=10000 -p 127.0.0.1:10000:10000 mindcare-ai
 curl -fsS http://127.0.0.1:10000/api/health
 ```
 
-1. In an authorized Render workspace, select **New → Blueprint** and connect `sahifmohammad12/Madhu-mini` on `main`.
-2. Review `render.yaml` and the billing estimate, then apply the Blueprint. The Docker image starts Gunicorn and uses Render's `PORT`. No secret is needed for the public, checksum-pinned artifacts.
+1. In an authorized Render workspace, select **New → Blueprint** and connect `sahifmohammad12/Madhu-mini` on `deploy/render-free`.
+2. Confirm the service plan says Free and the dashboard estimate is $0, then apply the Blueprint. The Docker image starts Gunicorn and uses Render's `PORT`. No secret is needed for the public, checksum-pinned artifacts.
 3. After the service is live, request `/api/health` on its HTTPS URL. Upload a de-identified fixture and verify the predictions, Grad-CAM and PDF in the browser. Review peak memory and sustained latency in Render Metrics before changing instance size or enabling external traffic.
 
-The Pro compute plan provides 2 CPUs and 4 GB RAM at the listed $85/month compute rate. Workspace and usage charges may apply. Free compute has 512 MB RAM and is not a validated target. The service uses one Gunicorn process, four HTTP threads, two TensorFlow intra-op threads, one inter-op thread, and a 240-second worker timeout. The timeout governs worker liveness, while the ingress proxy and client may have independent request limits. Monitor cold-start latency and memory with representative de-identified input sizes. Increasing process or instance count requires a shared short-lived report store. Production access logs omit request paths and report tokens.
+The Blueprint selects Render Free. This tier provides 0.1 CPU and 512 MB RAM, shares a monthly allowance of 750 free instance hours per workspace, and sleeps after 15 minutes without traffic. The next visit can take around a minute to wake the service, and the first analysis then loads the models.
 
-A smaller deployment may be possible after measurement. Keep public demos limited to de-identified research images. A clinical deployment would require an independent validation and privacy review.
+The image uses TensorFlow CPU on Linux, one Gunicorn worker, four HTTP threads, single-threaded TensorFlow execution, and a 240-second worker timeout. The service uses ephemeral storage and keeps reports in process memory. Test with the production URL before sharing it.
+Keep public demos limited to de-identified research images. A clinical deployment would require an independent validation and privacy review.
 
 [Render service setup](https://render.com/docs/web-services) · [Render Blueprint reference](https://render.com/docs/blueprint-spec) · [Render compute plans](https://render.com/docs/compute-plans) · [Render pricing](https://render.com/pricing#compute)
