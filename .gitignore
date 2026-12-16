@@ -7,3 +7,10 @@ dist/
 /backend/uploads/
 __pycache__/
 *.py[cod]
+uploads/
+.env
+.env.*
+.pytest_cache/
+playwright-report/
+test-results/
+*.pdf
