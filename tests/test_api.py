@@ -7,12 +7,13 @@ from zipfile import ZipFile
 
 import numpy as np
 import pytest
-from PIL import Image
+from PIL import Image, ImageOps
 from pypdf import PdfReader
+from werkzeug.datastructures import FileStorage
 
 import server
 from backend.gradcam import Explanation
-from backend.imaging import MAX_IMAGE_BYTES, heatmap_images
+from backend.imaging import MAX_IMAGE_BYTES, heatmap_images, prepare_scan
 from backend.model_artifacts import verify_model
 from backend.reports import DISCLAIMER, ReportCache
 
@@ -213,3 +214,23 @@ def test_heatmap_transport_dimensions_and_opacity():
         assert field.size == composite.size == (8, 12)
         assert field.getpixel((0, 0)) == (255, 236, 140, 255)
         np.testing.assert_allclose(composite.getpixel((0, 0)), [255, 245, 192], atol=3)
+
+@pytest.mark.parametrize("format,mode,orientation", [("PNG", "RGB", 1), ("PNG", "RGBA", 1), ("JPEG", "RGB", 6)])
+def test_memory_efficient_decode_preserves_input_pixels(format, mode, orientation):
+    y, x = np.indices((20, 40))
+    channels = (x * 5, y * 9, (x + y) * 4)
+    if mode == "RGBA":
+        channels = (*channels, x * 3)
+    with Image.fromarray(np.stack(channels, axis=-1).astype(np.uint8)) as image, BytesIO() as output:
+        image.getexif()[274] = orientation
+        image.save(output, format, exif=image.getexif())
+        data = output.getvalue()
+    with Image.open(BytesIO(data)) as image:
+        expected = np.asarray(ImageOps.exif_transpose(image).convert("RGB").resize((224, 224)), dtype=np.float32)
+    upload = FileStorage(BytesIO(data), filename="scan.jpg" if format == "JPEG" else "scan.png",
+                         content_type="image/jpeg" if format == "JPEG" else "image/png")
+    scan = prepare_scan(upload, format)
+    try:
+        np.testing.assert_array_equal(scan.model_input[0], expected)
+    finally:
+        scan.display.close()

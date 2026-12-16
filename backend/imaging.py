@@ -1,5 +1,6 @@
 """Decode uploads once and derive bounded, metadata-free display images."""
 
+from contextlib import nullcontext
 from dataclasses import dataclass
 from io import BytesIO
 
@@ -36,7 +37,9 @@ def prepare_scan(upload, expected_format):
         image.verify()
 
     with Image.open(BytesIO(data), formats=[expected_format]) as image:
-        with ImageOps.exif_transpose(image).convert("RGB") as rgb:
+        ImageOps.exif_transpose(image, in_place=True)
+        rgb_source = nullcontext(image) if image.mode == "RGB" else image.convert("RGB")
+        with rgb_source as rgb:
             dimensions = rgb.size
             with rgb.resize((224, 224)) as model_image:
                 model_input = np.asarray(model_image, dtype=np.float32)[np.newaxis, ...]
