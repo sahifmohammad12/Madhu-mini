@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: mindcare-ai
+    runtime: docker
+    plan: pro
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    maxShutdownDelaySeconds: 240
+    envVars:
+      - key: PORT
+        value: "10000"

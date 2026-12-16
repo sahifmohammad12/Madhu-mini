@@ -1,0 +1,66 @@
+name: MindCare AI checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TF_NUM_INTRAOP_THREADS: "2"
+      TF_NUM_INTEROP_THREADS: "1"
+      OMP_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          lfs: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11.15"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22.22.3"
+          cache: npm
+      - run: 'python -m pip install --only-binary=:all: -r requirements-dev.txt'
+      - run: python -m pip check
+      - run: python -m backend.model_artifacts
+      - run: python -m pytest -q
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Build and start the production container
+        run: |
+          context="$(mktemp -d)"
+          GIT_LFS_SKIP_SMUDGE=1 git archive HEAD | tar -x -C "$context"
+          grep -Fxq 'version https://git-lfs.github.com/spec/v1' "$context/backend/models/mobilenetv2.keras"
+          docker build -t mindcare-ci "$context"
+          docker run -d --name mindcare-ci --memory 4g --cpus 2 -e PORT=10000 -p 127.0.0.1:5001:10000 mindcare-ci
+          curl --fail --show-error --silent --retry 20 --retry-delay 2 --retry-all-errors --max-time 5 http://127.0.0.1:5001/api/health
+      - name: Browser workflow against Gunicorn
+        run: npm run test:e2e
+        env:
+          MINDCARE_BASE_URL: http://127.0.0.1:5001
+      - name: Record container logs and resource use
+        if: always()
+        run: |
+          if docker inspect mindcare-ci >/dev/null 2>&1; then
+            docker logs mindcare-ci
+            docker inspect --format 'Running={{.State.Running}} OOMKilled={{.State.OOMKilled}} ExitCode={{.State.ExitCode}}' mindcare-ci
+            docker stats --no-stream mindcare-ci
+          fi
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: synthetic-browser-results
+          path: test-results/
+          if-no-files-found: ignore
