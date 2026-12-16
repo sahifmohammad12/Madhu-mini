@@ -44,7 +44,7 @@ jobs:
           git archive HEAD | tar -x -C "$context"
           docker build -t mindcare-ci "$context"
           docker run -d --name mindcare-ci --memory 4g --cpus 2 -e PORT=10000 -p 127.0.0.1:5001:10000 mindcare-ci
-          curl --fail --show-error --silent --retry 15 --retry-delay 2 --retry-connrefused http://127.0.0.1:5001/api/health
+          curl --fail --show-error --silent --retry 20 --retry-delay 2 --retry-all-errors --max-time 5 http://127.0.0.1:5001/api/health
       - name: Browser workflow against Gunicorn
         run: npm run test:e2e
         env:
@@ -54,7 +54,7 @@ jobs:
         run: |
           if docker inspect mindcare-ci >/dev/null 2>&1; then
             docker logs mindcare-ci
-            docker inspect --format '{{.State.OOMKilled}}' mindcare-ci
+            docker inspect --format 'Running={{.State.Running}} OOMKilled={{.State.OOMKilled}} ExitCode={{.State.ExitCode}}' mindcare-ci
             docker stats --no-stream mindcare-ci
           fi
       - uses: actions/upload-artifact@v6
