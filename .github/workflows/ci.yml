@@ -3,7 +3,7 @@ name: MindCare AI checks
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, deploy/render-free]
 
 permissions:
   contents: read
@@ -44,7 +44,7 @@ jobs:
           GIT_LFS_SKIP_SMUDGE=1 git archive HEAD | tar -x -C "$context"
           grep -Fxq 'version https://git-lfs.github.com/spec/v1' "$context/backend/models/mobilenetv2.keras"
           docker build -t mindcare-ci "$context"
-          docker run -d --name mindcare-ci --memory 4g --cpus 2 -e PORT=10000 -p 127.0.0.1:5001:10000 mindcare-ci
+          docker run -d --name mindcare-ci --memory 512m --memory-swap 512m --cpus 0.1 -e PORT=10000 -p 127.0.0.1:5001:10000 mindcare-ci
           curl --fail --show-error --silent --retry 20 --retry-delay 2 --retry-all-errors --max-time 5 http://127.0.0.1:5001/api/health
       - name: Browser workflow against Gunicorn
         run: npm run test:e2e

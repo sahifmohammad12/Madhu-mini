@@ -15,7 +15,7 @@ RUN python -m backend.fetch_models
 FROM python:3.11.15-slim-bookworm AS runtime
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-    TF_NUM_INTRAOP_THREADS=2 TF_NUM_INTEROP_THREADS=1 OMP_NUM_THREADS=2
+    TF_NUM_INTRAOP_THREADS=1 TF_NUM_INTEROP_THREADS=1 OMP_NUM_THREADS=1 TF_ENABLE_ONEDNN_OPTS=0 MALLOC_ARENA_MAX=2
 COPY requirements.txt ./
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libgomp1 \
